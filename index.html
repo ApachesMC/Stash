@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Add Inventory</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      background: black;
+      color: white;
+      font-family: Arial;
+      padding: 15px;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: auto;
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 5px;
+    }
+
+    .logo img {
+      width: 240px;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 0 15px orange);
+    }
+
+    h1 {
+      color: orange;
+      text-align: center;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 16px;
+    }
+
+    button {
+      background: orange;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.85;
+    }
+
+    .nav {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    a {
+      color: orange;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="logo">
+    <img src="logo.png" alt="Logo">
+  </div>
+
+  <h1>Add Inventory</h1>
+
+  <select id="category"></select>
+
+  <button onclick="addCategory()">+ Add New Category</button>
+
+  <input id="name" placeholder="Item name">
+  <input id="amount" type="number" placeholder="Quantity">
+
+  <button onclick="addItem()">Add Stock</button>
+  <button onclick="removeItem()">Remove Stock</button>
+
+  <div class="nav">
+    <a href="inventory.html">View Inventory →</a>
+  </div>
+
+</div>
+
+<script>
+  let items = JSON.parse(localStorage.getItem('inventory')) || [];
+  let categories = JSON.parse(localStorage.getItem('categories')) || [
+    "Materials", "Devices", "Weapons", "Other"
+  ];
+
+  function save() {
+    localStorage.setItem('inventory', JSON.stringify(items));
+    localStorage.setItem('categories', JSON.stringify(categories));
+  }
+
+  function renderCategories() {
+    const select = document.getElementById('category');
+    select.innerHTML = '';
+
+    categories.forEach(cat => {
+      const option = document.createElement('option');
+      option.value = cat;
+      option.textContent = cat;
+      select.appendChild(option);
+    });
+  }
+
+  function addCategory() {
+    const newCat = prompt("Enter new category name:");
+    if (!newCat) return;
+
+    const clean = newCat.trim();
+
+    if (categories.includes(clean)) {
+      alert("Category already exists");
+      return;
+    }
+
+    categories.push(clean);
+    save();
+    renderCategories();
+  }
+
+  function addItem() {
+    const category = document.getElementById('category').value;
+    const name = document.getElementById('name').value.trim();
+    const amount = parseInt(document.getElementById('amount').value);
+
+    if (!name || isNaN(amount)) return;
+
+    let item = items.find(i =>
+      i.name.toLowerCase() === name.toLowerCase() &&
+      i.category === category
+    );
+
+    if (item) {
+      item.quantity += amount;
+    } else {
+      items.push({ name, quantity: amount, category });
+    }
+
+    save();
+    alert("Added!");
+  }
+
+  function removeItem() {
+    const category = document.getElementById('category').value;
+    const name = document.getElementById('name').value.trim();
+    const amount = parseInt(document.getElementById('amount').value);
+
+    let item = items.find(i =>
+      i.name.toLowerCase() === name.toLowerCase() &&
+      i.category === category
+    );
+
+    if (!item || isNaN(amount)) return;
+
+    item.quantity = Math.max(0, item.quantity - amount);
+
+    save();
+    alert("Removed!");
+  }
+
+  renderCategories();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Inventory</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      background: black;
+      color: white;
+      font-family: Arial;
+      padding: 15px;
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .logo img {
+      width: 240px;
+      filter: drop-shadow(0 0 15px orange);
+    }
+
+    h1 {
+      color: orange;
+      text-align: center;
+      margin-top: 5px;
+    }
+
+    h2 {
+      color: orange;
+      margin-top: 30px;
+      border-bottom: 1px solid #333;
+      padding-bottom: 5px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      table-layout: fixed;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: black;
+      z-index: 2;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #333;
+    }
+
+    th {
+      color: orange;
+      cursor: pointer;
+    }
+
+    th:nth-child(1), td:nth-child(1) { width: 40%; }
+    th:nth-child(2), td:nth-child(2) { width: 25%; text-align: center; }
+    th:nth-child(3), td:nth-child(3) { width: 35%; text-align: right; }
+
+    tr:hover {
+      background: #111;
+    }
+
+    button {
+      background: orange;
+      border: none;
+      padding: 5px 8px;
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-left: 5px;
+    }
+
+    .nav {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    a {
+      color: orange;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="logo">
+  <img src="logo.png" alt="Logo">
+</div>
+
+<h1>Inventory</h1>
+
+<input id="search" placeholder="Search items or categories..." oninput="render()">
+
+<div id="container"></div>
+
+<div class="nav">
+  <a href="index.html">← Back to Input</a>
+</div>
+
+<script>
+  let items = JSON.parse(localStorage.getItem('inventory')) || [];
+
+  let sortField = null;
+  let sortAsc = true;
+
+  function save() {
+    localStorage.setItem('inventory', JSON.stringify(items));
+  }
+
+  function sortItems(list) {
+    if (!sortField) return list;
+
+    return list.sort((a, b) => {
+      let valA = a[sortField];
+      let valB = b[sortField];
+
+      if (typeof valA === "string") {
+        valA = valA.toLowerCase();
+        valB = valB.toLowerCase();
+      }
+
+      if (valA < valB) return sortAsc ? -1 : 1;
+      if (valA > valB) return sortAsc ? 1 : -1;
+      return 0;
+    });
+  }
+
+  function setSort(field) {
+    if (sortField === field) {
+      sortAsc = !sortAsc;
+    } else {
+      sortField = field;
+      sortAsc = true;
+    }
+    render();
+  }
+
+  function render() {
+    const container = document.getElementById('container');
+    const search = document.getElementById('search').value.toLowerCase();
+
+    container.innerHTML = '';
+
+    let filteredItems = items.filter(item =>
+      item.name.toLowerCase().includes(search) ||
+      item.category.toLowerCase().includes(search)
+    );
+
+    if (filteredItems.length === 0) {
+      container.innerHTML = "<p style='text-align:center;color:#888;'>No matching items</p>";
+      return;
+    }
+
+    const categories = {};
+
+    filteredItems.forEach(item => {
+      if (!categories[item.category]) {
+        categories[item.category] = [];
+      }
+      categories[item.category].push(item);
+    });
+
+    for (let category in categories) {
+      let categoryItems = [...categories[category]];
+      categoryItems = sortItems(categoryItems);
+
+      const section = document.createElement('div');
+
+      const title = document.createElement('h2');
+      title.textContent = category;
+      section.appendChild(title);
+
+      const table = document.createElement('table');
+
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th onclick="setSort('name')">Item</th>
+            <th onclick="setSort('quantity')">Quantity</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+      `;
+
+      const tbody = document.createElement('tbody');
+
+      categoryItems.forEach(item => {
+        const index = items.indexOf(item);
+
+        const row = document.createElement('tr');
+
+        row.innerHTML = `
+          <td>${item.name}</td>
+          <td>${item.quantity.toLocaleString()}</td>
+          <td>
+            <button onclick="editItem(${index})">Edit</button>
+            <button onclick="deleteItem(${index})">Delete</button>
+          </td>
+        `;
+
+        tbody.appendChild(row);
+      });
+
+      table.appendChild(tbody);
+      section.appendChild(table);
+      container.appendChild(section);
+    }
+  }
+
+  function editItem(index) {
+    const newQty = prompt("Enter new quantity:", items[index].quantity);
+
+    if (newQty === null) return;
+
+    const parsedQty = parseInt(newQty);
+
+    if (isNaN(parsedQty)) {
+      alert("Enter a valid number");
+      return;
+    }
+
+    items[index].quantity = Math.max(0, parsedQty);
+
+    save();
+    render();
+  }
+
+  function deleteItem(index) {
+    if (confirm("Delete item?")) {
+      items.splice(index, 1);
+      save();
+      render();
+    }
+  }
+
+  render();
+</script>
+
+</body>
+</html>
